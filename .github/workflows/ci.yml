@@ -1,0 +1,95 @@
+name: Verificación de Inventario
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_DB: inventario_test
+          POSTGRES_USER: inventario_test
+          POSTGRES_PASSWORD: integration-only
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U inventario_test -d inventario_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DB_HOST: 127.0.0.1
+      DB_NAME: inventario_test
+      DB_USER: inventario_test
+      DB_PASSWORD: integration-only
+      APP_URL: http://127.0.0.1:8080
+      TEST_BASE_URL: http://127.0.0.1:8080
+      TEST_PEER_URL: http://127.0.0.1:8081
+      TEST_ADMIN_EMAIL: admin@example.test
+      TEST_ADMIN_PASSWORD: integration-only-password
+      TEST_EXPIRE_TOKEN: 1
+      SMTP_HOST: 127.0.0.1
+      SMTP_PORT: 8025
+      SMTP_FROM: inventario@example.test
+      SMTP_SECURITY: none
+      FTP_HOST: 127.0.0.1
+      FTP_PORT: 2121
+      FTP_MODE: ftp
+      FTP_USER: integration
+      FTP_PASSWORD: integration-only
+      TEST_MAIL_DIR: .local/mail
+      TEST_FTP_DIR: .local/ftp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, fileinfo, gd, mbstring, pdo_pgsql, zip
+          tools: composer
+          coverage: none
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: composer validate --no-check-publish --strict
+      - run: composer install --no-interaction --prefer-dist
+      - run: find bin public src tests views -name '*.php' -print0 | xargs -0 -n1 php -l
+      - run: node --check public/assets/app.js
+      - run: python -m pip install -r tests/requirements.txt
+      - name: Preparar base de datos
+        run: |
+          php bin/migrate.php
+          php bin/migrate.php
+          printf '%s\n' 'CI Administrator' "$TEST_ADMIN_EMAIL" "$TEST_ADMIN_PASSWORD" | php bin/create-admin.php
+      - name: Probar por HTTP
+        run: |
+          mkdir -p .local
+          python tests/services.py > .local/services.log 2>&1 &
+          php -S 127.0.0.1:8080 -t public public/index.php > .local/php-8080.log 2>&1 &
+          php -S 127.0.0.1:8081 -t public public/index.php > .local/php-8081.log 2>&1 &
+          for port in 8080 8081; do
+            curl --retry 10 --retry-connrefused --retry-delay 1 -fsS "http://127.0.0.1:$port/login" > /dev/null
+          done
+          for attempt in {1..10}; do
+            if grep -q 'de prueba listos' .local/services.log; then break; fi
+            sleep 1
+          done
+          grep -q 'de prueba listos' .local/services.log
+          python tests/integration.py
+      - name: Mostrar registros si falla la integración
+        if: failure()
+        run: |
+          if test -d .local; then
+            for logfile in .local/*.log; do
+              if test -f "$logfile"; then
+                sed -E 's/(token=)[a-f0-9]{64}/\1[REDACTADO]/g' "$logfile"
+              fi
+            done
+          fi
