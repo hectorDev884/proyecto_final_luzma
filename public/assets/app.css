@@ -60,7 +60,7 @@ p { margin: 0; }
 .hero .btn { background: #c8efd2; color: #15382d; border-color: transparent; }
 .hero .btn:hover { background: #e3f8e8; }
 .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-bottom: 23px; }
-.stat { padding: 17px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; }
+.stat { padding: 17px 18px; background: var(--surface); border: 1px solid var(--line); border-radius: 13px; box-shadow: 0 4px 14px rgba(20, 44, 36, .06); }
 .stat small { display: block; color: var(--quiet); font-weight: 630; font-size: .86rem; }
 .stat strong { display: block; margin-top: 8px; color: var(--green); font-size: clamp(1.2rem, 3vw, 2rem); font-weight: 750; overflow-wrap: anywhere; }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; margin: 0 0 17px; padding: clamp(16px, 2.5vw, 23px); }

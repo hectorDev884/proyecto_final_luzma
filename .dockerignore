@@ -1,0 +1,7 @@
+.git
+.env
+vendor
+.tools
+.local
+*.log
+__pycache__
