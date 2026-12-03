@@ -1,0 +1,50 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${APP_PORT:-8081}:80"
+    environment:
+      APP_ENV: ${APP_ENV:-local}
+      APP_URL: ${DOCKER_APP_URL:-http://localhost:8081}
+      APP_TIMEZONE: ${APP_TIMEZONE:-America/Mexico_City}
+      DB_HOST: db
+      DB_PORT: 5432
+      DB_NAME: inventario
+      DB_USER: inventario_app
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-inventario_local}
+      DB_SSLMODE: prefer
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_SECURITY: ${SMTP_SECURITY:-tls}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASSWORD: ${SMTP_PASSWORD:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      FTP_HOST: ${FTP_HOST:-}
+      FTP_PORT: ${FTP_PORT:-21}
+      FTP_MODE: ${FTP_MODE:-ftps}
+      FTP_USER: ${FTP_USER:-}
+      FTP_PASSWORD: ${FTP_PASSWORD:-}
+      FTP_ROOT: ${FTP_ROOT:-/}
+      FTP_CA_FILE: ${FTP_CA_FILE:-}
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: inventario
+      POSTGRES_USER: inventario_app
+      POSTGRES_PASSWORD: ${DOCKER_DB_PASSWORD:-inventario_local}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U inventario_app -d inventario"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

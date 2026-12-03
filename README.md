@@ -2,6 +2,21 @@
 
 Aplicación web para registrar entradas, salidas y transferencias entre almacenes. Incluye catálogos, usuarios y roles, contraseña por correo, evidencias remotas y reportes en Excel, PDF y CSV.
 
+## Arranque con Docker
+
+Instala e inicia Docker Desktop con soporte para contenedores Linux. Desde la carpeta del proyecto ejecuta:
+
+```powershell
+docker compose up -d --build
+docker compose exec app php bin/create-admin.php
+```
+
+El primer comando construye la aplicación, inicia PostgreSQL y aplica las migraciones; el segundo solicita los datos del administrador. Abre [http://localhost:8081](http://localhost:8081). La base de datos se conserva en el volumen `postgres_data` al ejecutar `docker compose down`; `docker compose down -v` también elimina los datos.
+
+La base de Docker es independiente de la instalación local. Para cambiar la contraseña de desarrollo de PostgreSQL, define `DOCKER_DB_PASSWORD` en `.env` **antes del primer arranque**. Si cambias el puerto con `APP_PORT`, ajusta también `DOCKER_APP_URL` (por ejemplo, `http://localhost:8082`). La contraseña de una base ya inicializada debe cambiarse dentro de PostgreSQL; modificar la variable por sí solo no la actualiza. SMTP y FTP usan las variables documentadas más abajo. Si usas `FTP_CA_FILE`, monta el archivo dentro del contenedor y configura su ruta interna.
+
+Para revisar el estado y los registros usa `docker compose ps` y `docker compose logs -f app`. Para volver a levantar los servicios ejecuta `docker compose up -d`.
+
 ## Arranque en Windows
 
 Ejecuta los comandos desde la carpeta que contiene este README.
